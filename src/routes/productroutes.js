@@ -1,18 +1,31 @@
 const express = require("express");
 const router = express.Router();
 
+const authMiddleware = require("../middlewares/authMiddleware");
+
 const {
-  createProduct,
-  getAllProduct,
-  getProductById,
-  updateProduct,
-  deleteProduct,
+    createProduct,
+    getAllProduct,
+    getProductById,
+    updateProduct,
+    deleteProduct,
 } = require("../controllers/productcontroller");
 
-router.post("/createProduct", createProduct);
-router.get("/getAllProduct", getAllProduct);
-router.get("/getSingleProduct/:id", getProductById);
-router.patch("/updateSingleProduct/:id", updateProduct);
-router.delete("/deleteSingleProduct/:id", deleteProduct);
+// ================= PRODUCT ROUTES =================
+
+// Create Product
+router.post("/createProduct", authMiddleware, createProduct);
+
+// Get All Products
+router.get("/getAllProduct", authMiddleware, getAllProduct);
+
+// Get Single Product by ID
+router.get("/getSingleProduct/:id", authMiddleware, getProductById);
+
+// Update Product
+router.patch("/updateSingleProduct/:id", authMiddleware, updateProduct);
+
+// Delete Product
+router.delete("/deleteSingleProduct/:id", authMiddleware, deleteProduct);
 
 module.exports = router;

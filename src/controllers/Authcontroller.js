@@ -1,51 +1,64 @@
-const Auth = require("../models/Authmodel");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+
+const {
+    registerValidation,
+    loginValidation,
+} = require("../validation/authvalidation");
+
+const {
+    findUserByEmail,
+    createUser,
+} = require("../services/authservices");
 
 // ================= REGISTER =================
 
 const register = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
 
-        // Validation
-        if (!name || !email || !password) {
+        // Joi Validation
+        const { error } = registerValidation(req.body);
+
+        if (error) {
             return res.status(400).json({
-                message: "All fields are required"
+                success: false,
+                message: error.details[0].message,
             });
         }
 
-        // Check user already exists
-        const existingUser = await Auth.findOne({ email });
+        const { name, email, password } = req.body;
+
+        // Check User Exists
+        const existingUser = await findUserByEmail(email);
 
         if (existingUser) {
             return res.status(400).json({
-                message: "User already exists"
+                success: false,
+                message: "User already exists",
             });
         }
 
-        // Hash password
+        // Hash Password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Create user
-        const newUser = new Auth({
+        // Create User
+        await createUser({
             name,
             email,
-            password: hashedPassword
+            password: hashedPassword,
         });
 
-        // Save user
-        await newUser.save();
-
         return res.status(201).json({
-            message: "User Registered Successfully"
+            success: true,
+            message: "User Registered Successfully",
         });
 
     } catch (error) {
         console.log(error);
 
         return res.status(500).json({
-            message: error.message
+            success: false,
+            message: error.message,
         });
     }
 };
@@ -54,35 +67,65 @@ const register = async (req, res) => {
 
 const login = async (req, res) => {
     try {
+
+        // Joi Validation
+        const { error } = loginValidation(req.body);
+
+        if (error) {
+            return res.status(400).json({
+                success: false,
+                message: error.details[0].message,
+            });
+        }
+
         const { email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({ message: "Email and Password are required" });
-        }
+        // Find User
+        const existingUser = await findUserByEmail(email);
 
-        const existingUser = await Auth.findOne({ email });
         if (!existingUser) {
-            return res.status(404).json({ message: "User not found" });
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
         }
 
+        // Compare Password
         const isMatch = await bcrypt.compare(password, existingUser.password);
+
         if (!isMatch) {
-            return res.status(400).json({ message: "Invalid Password" });
+            return res.status(400).json({
+                success: false,
+                message: "Invalid Password",
+            });
         }
 
-        const token = jwt.sign({ id: existingUser._id }, process.env.JWT_SECRET, {
-            expiresIn: "1d",
-        });
+        // Generate JWT Token
+        const token = jwt.sign(
+            { id: existingUser._id },
+            process.env.JWT_SECRET,
+            { expiresIn: "1d" }
+        );
 
+        // Store Token in Cookie
         res.cookie("token", token, {
             httpOnly: true,
             maxAge: 24 * 60 * 60 * 1000,
         });
 
-        return res.status(200).json({ message: "Login Successful" });
+        return res.status(200).json({
+            success: true,
+            message: "Login Successful",
+            token,
+        });
+
     } catch (error) {
         console.log(error);
-        return res.status(500).json({ message: error.message });
+
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
     }
 };
 
@@ -90,13 +133,23 @@ const login = async (req, res) => {
 
 const logout = async (req, res) => {
     try {
+
         res.clearCookie("token", {
             httpOnly: true,
         });
-        return res.status(200).json({ message: "Logout Successful" });
+
+        return res.status(200).json({
+            success: true,
+            message: "Logout Successful",
+        });
+
     } catch (error) {
         console.log(error);
-        return res.status(500).json({ message: error.message });
+
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
     }
 };
 
