@@ -24,6 +24,23 @@ const getProductByIdService = async (id) => {
     return await Product.findById(id);
 };
 
+// Get Products By Name
+const getProductsByNameService = async (name, page, limit) => {
+    const skip = (page - 1) * limit;
+    const query = {
+        name: { $regex: name, $options: "i" },
+    };
+
+    const products = await Product.find(query)
+        .skip(skip)
+        .limit(limit)
+        .sort({ createdAt: -1 });
+
+    const total = await Product.countDocuments(query);
+
+    return { products, total };
+};
+
 // Get Product By SKU
 const getProductBySKUService = async (SKU) => {
     return await Product.findOne({ SKU });

@@ -5,6 +5,7 @@ const {
     getAllProductService,
     getProductByIdService,
     getProductBySKUService,
+    getProductsByNameService,
     updateProductService,
     deleteProductService,
 } = require("../services/productservices");
@@ -80,6 +81,42 @@ const getAllProduct = async (req, res) => {
             products,
         });
 
+    } catch (error) {
+        console.log(error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// ================= GET PRODUCT BY NAME =================
+
+const searchProductByName = async (req, res) => {
+    try {
+        const { name } = req.query;
+
+        if (!name || !name.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "Product name is required for search",
+            });
+        }
+
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        const { products, total } = await getProductsByNameService(name, page, limit);
+
+        return res.status(200).json({
+            success: true,
+            message: "Products fetched successfully",
+            total,
+            page,
+            limit,
+            products,
+        });
     } catch (error) {
         console.log(error);
 
